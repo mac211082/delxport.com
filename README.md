@@ -1,17 +1,16 @@
 # DELxPort — "Just Live Trade"
 
-Static export-trade website (6 pages + images). No build step.
+Static export-trade website. No build step. Current version: **v5 (3 Dec 2026)** — see CHANGELOG.md.
 
 ## Pages
-- index.html — hub / homepage
-- delxport-rice.html, delxport-pulses.html, delxport-spices.html,
-  delxport-groceries.html, delxport-hotels.html — product desks
-- img/ — product photography
+- index.html — home
+- delxport-rice / pulses / spices / fresh / groceries / hotels / private-label .html — product pages
+- about.html — company details and request-a-quote form
+- blog.html + blog-*.html — blog index and 36 posts (English)
+- ar/ fr/ ru/ es/ de/ ms/ — translated blog posts and a blog index per language
+- desk.html, admin.html, firebase-config.js — buyer price desk and admin console
+- sitemap.xml, robots.txt, netlify.toml
 
 ## Deploy (Netlify via GitHub)
-1. Push this folder to a new GitHub repo.
-2. Netlify → Add new site → Import an existing project → GitHub → pick the repo.
-3. Build command: (leave blank). Publish directory: `.`
-4. Deploy. Then add the custom domain (delxport.com) under Domain settings.
-
-Publish directory and clean-URL redirects are pre-set in netlify.toml.
+Upload the contents of the release zip to the repo's main branch; Netlify deploys automatically.
+Publish directory and clean-URL redirects are set in netlify.toml.
