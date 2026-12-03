@@ -3,6 +3,18 @@
 Each release is a full zip named `delxport-site-vN.zip`. The live version is shown
 in the first lines of every page's source: `<!-- delxport-site vN · date -->`.
 
+## v6 — 3 Dec 2026
+- Whole public site translated into Arabic, French, Russian, Spanish, German and Malay: home,
+  7 product pages and the Company page (quote form included) in each language folder,
+  e.g. delxport.com/fr/ and delxport.com/ar/delxport-rice.html. Shipment-tracking demo translated too.
+- Language selector (globe + code, e.g. "FR") in the header of every page, English included; it
+  opens the same page in the chosen language, or that language's blog index for posts not yet translated.
+- Translated blog pages now link to translated product pages, and their footers are translated.
+- hreflang alternates on all site pages; translated site pages added to the sitemap.
+- The six v4 posts re-dated across Sep–Dec 2026 (15 Sep, 6 Oct, 27 Oct, 10 Nov, 24 Nov, 1 Dec),
+  and every translation carries the same date as its English original.
+- Still English-only: price desk, admin console, and the 30 older blog posts (to follow in batches).
+
 ## v5 — 3 Dec 2026
 - Multilingual blog: 6 languages in their own folders — /ar/ (Arabic, right-to-left), /fr/ (French),
   /ru/ (Russian), /es/ (Spanish), /de/ (German), /ms/ (Malay).
