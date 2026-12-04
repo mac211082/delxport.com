@@ -3,6 +3,13 @@
 Each release is a full zip named `delxport-site-vN.zip`. The live version is shown
 in the first lines of every page's source: `<!-- delxport-site vN · date -->`.
 
+## v7 — 3 Dec 2026
+- All 30 older blog posts translated into Arabic, French, Russian, Spanish, German and Malay
+  (180 new pages): every language blog now has the full 36 posts, Jan 2023 – Dec 2026,
+  each carrying its English original's date.
+- Topic filter chips on each language's blog index; related posts now show the same topic first.
+- "Read in" switcher on every English post now lists all 7 languages.
+
 ## v6 — 3 Dec 2026
 - Whole public site translated into Arabic, French, Russian, Spanish, German and Malay: home,
   7 product pages and the Company page (quote form included) in each language folder,
