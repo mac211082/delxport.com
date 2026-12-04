@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<!-- delxport-site v7 · 2026-12-03 -->
+<!-- delxport-site v8 · 2026-12-04 -->
 <head>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-XWC76FS2JT"></script>
@@ -116,7 +116,7 @@ const fatal = (title, detail) => { window.__deskBoot = true; app$.innerHTML = `<
 // as a readable message rather than a silent, permanent "Loading…".
 let initializeApp, getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, signOut;
 let getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp, onSnapshot;
-let firebaseConfig, PRODUCTS, CONTAINERS, HOLD_MINUTES, FREE_EMAIL_RE, NOTIFY_NTFY_TOPIC, NOTIFY_WEBHOOK_URL, SELLER, INVOICE;
+let firebaseConfig, PRODUCTS, CONTAINERS, HOLD_MINUTES, FREE_EMAIL_RE, NOTIFY_NTFY_TOPIC, NOTIFY_WEBHOOK_URL, SELLER, INVOICE, AIR_PRODUCTS = [], AIR_LOADS = {}, AIR_LOADING_POINT = "";
 async function loadSDK(){
   // Try Google's CDN first; if it's blocked (extension/network), fall back to jsDelivr.
   const sources = [
@@ -136,7 +136,7 @@ try {
   ({ initializeApp } = A);
   ({ getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, signOut } = Au);
   ({ getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp, onSnapshot } = Fs);
-  ({ firebaseConfig, PRODUCTS, CONTAINERS, HOLD_MINUTES, FREE_EMAIL_RE, NOTIFY_NTFY_TOPIC, NOTIFY_WEBHOOK_URL, SELLER, INVOICE } = Cfg);
+  ({ firebaseConfig, PRODUCTS, CONTAINERS, HOLD_MINUTES, FREE_EMAIL_RE, NOTIFY_NTFY_TOPIC, NOTIFY_WEBHOOK_URL, SELLER, INVOICE, AIR_PRODUCTS, AIR_LOADS, AIR_LOADING_POINT } = Cfg);
 } catch (e) {
   fatal('Couldn\u2019t reach the sign-in service.',
     'Your browser blocked or failed to load Firebase \u2014 usually an ad-blocker or privacy extension, or a restricted network. '
@@ -326,6 +326,14 @@ const GRADES = {
   ],
   hotels: [
     ["Hotel container", ["HORECA mixed container","Bulk staples (rice / pulses / oil)","Custom basket — see notes"]]
+  ],
+  fresh: [
+    ["Vegetables", ["Okra (bhindi)","Bitter gourd (karela)","Drumstick (moringa)","Green chilli","Bottle gourd (lauki)","Ridge / sponge gourd","Ivy gourd (tindora)","Baby corn","Curry leaves (not for EU / UK)","Mixed vegetables — see notes"]],
+    ["Fruit (seasonal)", ["Pomegranate","Grapes","Mango","Fresh figs (from Pune, in season)","Other fruit — see notes"]]
+  ],
+  flowers: [
+    ["Loose flowers", ["Marigold — orange","Marigold — yellow","Rose","Tuberose (rajnigandha)","Seasonal flowers — see notes"]],
+    ["Made-up", ["Marigold garlands (mala)","Mixed garlands — see notes"]]
   ]
 };
 const GRADES_DEFAULT = [["Grade", ["Standard grade","Premium grade"]]];
@@ -339,6 +347,18 @@ const FIELDS = {
   payment:   ["100% advance (TT)","LC at sight","30% advance + balance vs docs"],
   sample:    ["No — quote the container","Yes — send a sample first"]
 };
+// Air-freight form options (fresh produce & flowers)
+const AIR_FIELDS = {
+  qty:       ["One-off shipment","Weekly","Twice a week","Festival / event order","Trial shipment first"],
+  dest:      ["UAE — Dubai DXB / Sharjah SHJ","Qatar — Doha DOH","Kuwait — KWI","Oman — Muscat MCT","Saudi Arabia — Riyadh RUH / Jeddah JED","Bahrain — BAH","Singapore — SIN","Malaysia — Kuala Lumpur KUL","Maldives — Malé MLE","UK — London LHR","Kazakhstan — Almaty ALA","Uzbekistan — Tashkent TAS","Other — see notes"],
+  incoterm:  ["FCA — Delhi IGI airport","CPT — my destination airport","CIP — my destination airport (insured)"],
+  packaging: ["Ventilated export cartons","Cartons with gel packs (cold chain)","Wet-pack sleeves (flowers)","Boxed garlands (flowers)"],
+  bag:       ["2 kg carton","4 kg carton","5 kg carton","10 kg carton","Custom carton — see notes"],
+  sample:    ["No — quote the shipment","Yes — trial shipment first"]
+};
+const isAir = p => AIR_PRODUCTS.includes(p);
+const fx2 = n => Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const kgOf = mt => Math.round(Number(mt)*1000).toLocaleString('en-US');
 const optsHtml = (arr, sel) => arr.map(o=>`<option value="${esc(o)}"${o===sel?' selected':''}>${esc(o)}</option>`).join('');
 function gradeOpts(product, sel){
   const groups = GRADES[product] || GRADES_DEFAULT;
@@ -366,19 +386,19 @@ function renderDesk(){
     <div class="grouplabel">Order size</div>
     <div class="row">
       <div><label>Quantity</label><select id="qty">${optsHtml(FIELDS.qty)}</select></div>
-      <div><label>Container</label><select id="cont">${cont}</select></div>
+      <div><label id="contL">Container</label><select id="cont">${cont}</select></div>
     </div>
 
     <div class="grouplabel">Shipping</div>
     <div class="row">
-      <div><label>Destination</label><select id="dest">${optsHtml(FIELDS.dest)}</select></div>
+      <div><label id="destL">Destination</label><select id="dest">${optsHtml(FIELDS.dest)}</select></div>
       <div><label>Price basis</label><select id="incoterm">${optsHtml(FIELDS.incoterm)}</select></div>
     </div>
 
     <div class="grouplabel">Packing</div>
     <div class="row">
       <div><label>Packaging</label><select id="packaging">${optsHtml(FIELDS.packaging)}</select></div>
-      <div><label>Bag size</label><select id="bag">${optsHtml(FIELDS.bag)}</select></div>
+      <div><label id="bagL">Bag size</label><select id="bag">${optsHtml(FIELDS.bag)}</select></div>
     </div>
     <label>Branding</label>
     <select id="brand">${optsHtml(FIELDS.brand)}</select>
@@ -415,7 +435,19 @@ function renderDesk(){
 
   // Grade options follow the selected product
   const prodSel = document.getElementById('prod');
-  prodSel.onchange = ()=>{ document.getElementById('grade').innerHTML = gradeOpts(prodSel.value); };
+  function applyMode(){
+    const air = isAir(prodSel.value), F = air ? AIR_FIELDS : FIELDS, $ = id => document.getElementById(id);
+    ['qty','dest','incoterm','packaging','bag','sample'].forEach(k => { $(k==='incoterm'?'incoterm':k).innerHTML = optsHtml(F[k]); });
+    $('cont').innerHTML = air
+      ? Object.keys(AIR_LOADS).map(c=>`<option value="${c}">${c}</option>`).join('')
+      : Object.keys(CONTAINERS).map(c=>`<option value="${c}">${c} · ~${CONTAINERS[c]} MT</option>`).join('');
+    $('contL').textContent = air ? 'Shipment size (by air)' : 'Container';
+    $('bagL').textContent = air ? 'Carton size' : 'Bag size';
+    $('destL').textContent = air ? 'Destination airport' : 'Destination';
+    $('target').placeholder = air ? 'e.g. $3.20/kg' : 'e.g. $980/MT';
+  }
+  prodSel.onchange = ()=>{ document.getElementById('grade').innerHTML = gradeOpts(prodSel.value); applyMode(); };
+  if (isAir(prodSel.value)) applyMode();
 
   const v = id => (document.getElementById(id)?.value || '').trim();
   document.getElementById('go').onclick = async ()=>{
@@ -426,7 +458,7 @@ function renderDesk(){
       const ref = await addDoc(collection(db,'quotes'), {
         uid: auth.currentUser.uid, email: auth.currentUser.email,
         product, productName: PRODUCTS[product].name,
-        container, mt: CONTAINERS[container],
+        container, mt: isAir(product) ? AIR_LOADS[container] : CONTAINERS[container],
         grade: v('grade'), quantity: v('qty'), destination: v('dest'),
         incoterms: v('incoterm'), packaging: v('packaging'), bagSize: v('bag'),
         branding: v('brand'), payment: v('payment'), sample: v('sample'),
@@ -471,10 +503,14 @@ function watchQuote(id){
         const totalUsd = (q.fobUsdPerMt * q.mt);
         app$.innerHTML = shell(`<span class="pill" style="border-color:var(--ok);color:var(--ok)">Live quote ready</span>
           <h1 style="margin-top:12px">${esc(q.productName)}${q.grade?` <span style="font-size:14px;color:var(--mut)">· ${esc(q.grade)}</span>`:''}</h1>
-          <div class="muted" style="margin-bottom:14px">${esc(q.container)} · ${q.mt} MT · ${esc(q.incoterms||'FOB Nhava Sheva')}</div>
+          ${isAir(q.product) ? `<div class="muted" style="margin-bottom:14px">${kgOf(q.mt)} kg by air · ${esc(q.incoterms||'FCA Delhi IGI')}</div>
+          <div class="price">$${fx2(q.fobUsdPerMt/1000)}<span style="font-size:15px;color:var(--mut)"> /kg</span></div>
+          <div class="kv"><span>Shipment total</span><b>$${fmt(totalUsd)}</b></div>
+          <div class="kv"><span>Weight</span><b>${kgOf(q.mt)} kg (by air from Delhi IGI)</b></div>`
+          : `<div class="muted" style="margin-bottom:14px">${esc(q.container)} · ${q.mt} MT · ${esc(q.incoterms||'FOB Nhava Sheva')}</div>
           <div class="price">$${fmt(q.fobUsdPerMt)}<span style="font-size:15px;color:var(--mut)"> /MT</span></div>
           <div class="kv"><span>Container total</span><b>$${fmt(totalUsd)}</b></div>
-          <div class="kv"><span>Volume</span><b>${q.mt} MT (${esc(q.container)})</b></div>
+          <div class="kv"><span>Volume</span><b>${q.mt} MT (${esc(q.container)})</b></div>`}
           <div class="kv"><span>Payment</span><b>${esc(q.payment||'100% advance or L/C')}</b></div>
           ${q.note?`<p style="margin-top:14px">${esc(q.note)}</p>`:''}
           <div id="piwrap" style="margin-top:16px"></div>
@@ -562,7 +598,8 @@ function buildPI(jsPDF, q, id, docType){
   doc.setTextColor(...dark); doc.setFont('helvetica','bold'); doc.setFontSize(10);
   doc.text(doc.splitTextToSize(q.productName||q.product||'Product',96),M+2,y);
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
-  doc.text(q.mt+' MT',118,y); doc.text('$'+usd(q.fobUsdPerMt)+'/MT',150,y);
+  if(isAir(q.product)){ doc.text(kgOf(q.mt)+' kg',118,y); doc.text('$'+fx2(q.fobUsdPerMt/1000)+'/kg',150,y); }
+  else { doc.text(q.mt+' MT',118,y); doc.text('$'+usd(q.fobUsdPerMt)+'/MT',150,y); }
   const amount=q.fobUsdPerMt*q.mt;
   doc.text('$'+usd(amount),right-2,y,{align:'right'}); y+=6;
   doc.setFontSize(8.5); doc.setTextColor(...mut);
@@ -583,7 +620,7 @@ function buildPI(jsPDF, q, id, docType){
   const term=(l,v)=>{ doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...mut); doc.text(l,M,y);
     doc.setTextColor(...dark); const w=doc.splitTextToSize(String(v||'—'),right-M-42); doc.text(w,M+42,y); y+=4.8*w.length; };
   term('Price basis', q.incoterms||'FOB Nhava Sheva');
-  term('Loading port', INVOICE.loadingPort);
+  term(isAir(q.product)?'Loading airport':'Loading port', isAir(q.product)?AIR_LOADING_POINT:INVOICE.loadingPort);
   if(q.destination) term('Destination', q.destination);
   term('Payment', q.payment||'100% advance (TT) or LC at sight');
   term('Validity', INVOICE.validityDays+' days from date of issue');

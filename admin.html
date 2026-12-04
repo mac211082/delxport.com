@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<!-- delxport-site v7 · 2026-12-03 -->
+<!-- delxport-site v8 · 2026-12-04 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -63,7 +63,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, orderBy, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig, ADMIN_UID, HOLD_MINUTES } from "./firebase-config.js";
+import { firebaseConfig, ADMIN_UID, HOLD_MINUTES, AIR_PRODUCTS } from "./firebase-config.js";
 
 const app$ = document.getElementById('app');
 if (String(firebaseConfig.apiKey).startsWith('PASTE')) {
@@ -76,6 +76,9 @@ const db = getFirestore(app);
 let unsubU=null, unsubQ=null;
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = n => Number(n).toLocaleString('en-IN',{maximumFractionDigits:0});
+const isAir = p => (AIR_PRODUCTS||[]).includes(p);
+const wt = q => isAir(q.product) ? Math.round(q.mt*1000).toLocaleString('en-US')+' kg (air)' : q.mt+' MT';
+const rate = (q,perMt) => isAir(q.product) ? '$'+(perMt/1000).toFixed(2)+'/kg' : '$'+fmt(perMt)+'/MT';
 
 function alertNewQuote(q){
   try{ if('Notification' in window && Notification.permission==='granted'){
@@ -174,7 +177,7 @@ function quoteCard(id, q){
       ? `<span class="pill" style="border-color:var(--red);color:var(--red)">Declined</span>`
       : `<span class="pill" style="border-color:${ready?'var(--ok)':'var(--warn)'};color:${ready?'var(--ok)':'var(--warn)'}">${ready?'Ready to send':'Holding '+(HOLD_MINUTES-age)+'m'}</span>`;
   el.innerHTML=`<div class="qh"><div><b>${esc(q.productName||q.product)}</b>
-      <div class="mut" style="color:var(--mut);font-size:13px">${esc(q.email)} · ${esc(q.container)} · ${q.mt} MT · ${age}m ago</div></div>${statusPill}</div>`;
+      <div class="mut" style="color:var(--mut);font-size:13px">${esc(q.email)} · ${esc(q.container)} · ${wt(q)} · ${age}m ago</div></div>${statusPill}</div>`;
 
   // Buyer's RFQ answers (only rows the buyer actually filled)
   const waDigits = String(q.whatsapp||'').replace(/[^\d]/g,'');
@@ -201,7 +204,7 @@ function quoteCard(id, q){
   if(q.status==='quoted'){
     const totalUsd=q.fobUsdPerMt*q.mt;
     const info=document.createElement('div');
-    info.innerHTML=`<div class="pl"><span>Buyer FOB</span><b class="mono">$${fmt(q.fobUsdPerMt)}/MT · $${fmt(totalUsd)} total</b></div>
+    info.innerHTML=`<div class="pl"><span>Buyer price</span><b class="mono">${rate(q,q.fobUsdPerMt)} · $${fmt(totalUsd)} total</b></div>
       <div class="pl"><span>Your net</span><b class="mono" data-net>loading…</b></div>`;
     el.appendChild(info);
     getDoc(doc(db,'quote_admin',id)).then(d=>{
@@ -218,7 +221,7 @@ function quoteCard(id, q){
   f.innerHTML=`
     <div class="grid">
       <div><label>Buy ₹/kg</label><input data-k="buy" value="70"></div>
-      <div><label>FOB $/MT (all-in)</label><input data-k="fob" value="1000"></div>
+      <div><label>${isAir(q.product)?'Price $/kg (all-in, FCA/CPT)':'FOB $/MT (all-in)'}</label><input data-k="fob" value="${isAir(q.product)?'3.00':'1000'}"></div>
       <div><label>USD / INR</label><input data-k="fx" value="94.68"></div>
       <div><label>Packing ₹</label><input data-k="pack" value="15000"></div>
       <div><label>Sanitation ₹</label><input data-k="san" value="17000"></div>
@@ -235,7 +238,7 @@ function quoteCard(id, q){
   const g=k=>parseFloat(f.querySelector(`[data-k="${k}"]`).value)||0;
   const plBox=f.querySelector('[data-pl]');
   function calc(){
-    const mt=q.mt, fob=g('fob'), fx=g('fx');
+    const mt=q.mt, fob=isAir(q.product)? g('fob')*1000 : g('fob'), fx=g('fx');
     const revenue=fob*fx*mt;
     const productCost=g('buy')*1000*mt;
     const totalCost=productCost+g('pack')+g('san')+g('log');
@@ -245,7 +248,7 @@ function quoteCard(id, q){
       <div class="pl"><span>Revenue (FOB)</span><b class="mono">₹${fmt(revenue)}</b></div>
       <div class="pl"><span>Total cost</span><b class="mono">₹${fmt(totalCost)}</b></div>
       <div class="pl"><span>Net margin</span><b class="mono ${net>=0?'pos':'neg'}">₹${fmt(net)} · ${margin.toFixed(1)}%</b></div>
-      <div class="pl"><span>Buyer sees</span><b class="mono">$${fmt(fob)}/MT · $${fmt(fob*mt)} total</b></div>`;
+      <div class="pl"><span>Buyer sees</span><b class="mono">${rate(q,fob)} · $${fmt(fob*mt)} total</b></div>`;
     return {revenue,productCost,totalCost,net,margin,fob,fx,mt};
   }
   f.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc)); calc();

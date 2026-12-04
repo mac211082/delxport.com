@@ -1,6 +1,6 @@
 # DELxPort — "Just Live Trade"
 
-Static export-trade website. No build step. Current version: **v6 (3 Dec 2026)** — see CHANGELOG.md.
+Static export-trade website. No build step. Current version: **v8 (4 Dec 2026)** — see CHANGELOG.md.
 
 ## Pages
 - index.html — home

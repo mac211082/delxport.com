@@ -3,6 +3,16 @@
 Each release is a full zip named `delxport-site-vN.zip`. The live version is shown
 in the first lines of every page's source: `<!-- delxport-site vN · date -->`.
 
+## v8 — 4 Dec 2026
+- Live price desk (desk.html): new products "Fresh Vegetables & Fruit (air)" and "Fresh Flowers (air)"
+  with their own varieties (okra, bitter gourd, drumstick, curry leaves, pomegranate, figs; marigold,
+  rose, tuberose, garlands). Choosing one switches the form to air freight: shipment size in kg,
+  destination airports, FCA/CPT/CIP terms, export cartons, weekly/festival orders.
+- Air quotes show and print (quotation/proforma PDF) a price per kg, with Delhi IGI as the loading airport.
+- Admin console: air orders are priced in $/kg and listed in kg; container orders unchanged.
+- Fresh-by-air page (all 7 languages): "Get a live air-freight quote" button opens the desk on fresh produce.
+- No database rule changes needed: air weight is stored in the existing tonnage field (500 kg = 0.5).
+
 ## v7 — 3 Dec 2026
 - All 30 older blog posts translated into Arabic, French, Russian, Spanish, German and Malay
   (180 new pages): every language blog now has the full 36 posts, Jan 2023 – Dec 2026,

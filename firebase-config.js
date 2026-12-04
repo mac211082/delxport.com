@@ -24,8 +24,16 @@ export const PRODUCTS = {
   pulses:    { name: "Pulses & Dal" },
   spices:    { name: "Whole Spices" },
   groceries: { name: "Packaged Groceries" },
-  hotels:    { name: "Hotel Container (mixed)" }
+  hotels:    { name: "Hotel Container (mixed)" },
+  fresh:     { name: "Fresh Vegetables & Fruit (air)" },
+  flowers:   { name: "Fresh Flowers (air)" }
 };
+
+// Products shipped by air from Delhi IGI. They are quoted per kg; the desk still stores
+// weight in the "mt" field (e.g. 500 kg = 0.5) so existing database rules keep working.
+export const AIR_PRODUCTS = ["fresh", "flowers"];
+export const AIR_LOADS = { "Air · 100 kg": 0.1, "Air · 250 kg": 0.25, "Air · 500 kg": 0.5, "Air · 1,000 kg": 1, "Air · 2,000 kg": 2, "Air · 3,000 kg": 3 };
+export const AIR_LOADING_POINT = "Delhi IGI Airport (DEL), India";
 
 // Payload assumptions per container, in metric tonnes. Edit to your real figures.
 export const CONTAINERS = { "20ft": 25, "40ft": 26 };
