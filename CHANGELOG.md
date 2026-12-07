@@ -3,6 +3,15 @@
 Each release is a full zip named `delxport-site-vN.zip`. The live version is shown
 in the first lines of every page's source: `<!-- delxport-site vN · date -->`.
 
+## v9 — 7 Dec 2026
+- Keyword update from the Google Ads Keyword Planner export (7 Dec 2026, India, INR) on 16 English blog posts.
+- Search-led <title>, meta and og descriptions on 12 posts (e.g. "importer exporter code / IEC number / APEDA
+  registration", "basmati rice export from India", "export documents", "spices export from India",
+  "rice export from India to UAE", "export company Delhi", "export payment terms", "air export").
+- New "Quick answers" section (2–4 Q&As) at the end of all 16 posts, with matching FAQPage structured data.
+- BlogPosting keywords extended, dateModified 2026-12-07, "updated 7 Dec 2026" shown under the date;
+  sitemap lastmod updated for these posts. H1s, URLs and translations unchanged.
+
 ## v8 — 4 Dec 2026
 - Live price desk (desk.html): new products "Fresh Vegetables & Fruit (air)" and "Fresh Flowers (air)"
   with their own varieties (okra, bitter gourd, drumstick, curry leaves, pomegranate, figs; marigold,
